@@ -1,6 +1,6 @@
 // Brings .env.local up to date with .env.example WITHOUT touching values you already have.
 //   npm run setup-env
-//   npm run setup-env -- WHATSAPP_NUMBER=919876543210 UPI_ID=yourname@bank UPI_NAME=ROOVO
+//   npm run setup-env -- WHATSAPP_NUMBER=919021739688 UPI_ID=yourname@bank UPI_NAME=ROOVO
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
