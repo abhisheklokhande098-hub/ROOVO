@@ -18,7 +18,7 @@ export async function proxy(req: NextRequest) {
   const { data: { user } } = await sb.auth.getUser();
   const p = req.nextUrl.pathname;
   const isAdminPath = p === '/admin' || p.startsWith('/admin/');
-  const needsLogin = isAdminPath || ['/account', '/provider', '/help', '/notifications'].some((x) => p.startsWith(x));
+  const needsLogin = isAdminPath || ['/account', '/provider', '/notifications'].some((x) => p.startsWith(x));
   if (needsLogin && !user) {
     const url = req.nextUrl.clone();
     url.pathname = isAdminPath ? '/admin-login' : '/login';

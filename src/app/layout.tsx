@@ -14,9 +14,9 @@ const body = Figtree({ subsets: ['latin'], variable: '--font-body', display: 'sw
 export const viewport = { themeColor: '#030409' };
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
-  title: 'ROOVO: rent cars, bikes & vans in Pune',
-  description: 'Book cars, bikes, scooters and vans from local rental businesses in Pune. Send a request, pay the owner directly, no booking fee.',
-  openGraph: { title: 'ROOVO: rent cars, bikes & vans in Pune', description: 'Book vehicles from local rental businesses in Pune. No booking fee.', siteName: 'ROOVO', locale: 'en_IN', type: 'website' },
+  title: 'ROOVO: rent cars, bikes & vans from local owners',
+  description: 'Book cars, bikes, scooters and vans from local rental businesses. Send a request, pay the owner directly, no booking fee.',
+  openGraph: { title: 'ROOVO: rent cars, bikes & vans from local owners', description: 'Book vehicles from local rental businesses. No booking fee.', siteName: 'ROOVO', locale: 'en_IN', type: 'website' },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

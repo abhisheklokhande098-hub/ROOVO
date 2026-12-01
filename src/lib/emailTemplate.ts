@@ -10,6 +10,6 @@ export function renderEmail(o: { title: string; body?: string; ctaLabel?: string
 <tr><td style="padding:28px 28px 8px;font-size:20px;font-weight:700;line-height:1.3">${esc(o.title)}</td></tr>
 ${o.body ? `<tr><td style="padding:0 28px 20px;font-size:15px;line-height:1.6;color:#334155">${esc(o.body).replace(/\n/g, '<br>')}</td></tr>` : ''}
 ${btn}
-<tr><td style="background:#F2F5F3;padding:16px 28px;font-size:12px;color:#64748B">${esc(company)} · Pune, Maharashtra. You received this because you have an account on ROOVO.</td></tr>
+<tr><td style="background:#F2F5F3;padding:16px 28px;font-size:12px;color:#64748B">${esc(company)} You received this because you have an account on ROOVO.</td></tr>
 </table></td></tr></table></body></html>`;
 }

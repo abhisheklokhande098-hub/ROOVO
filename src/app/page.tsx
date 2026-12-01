@@ -17,8 +17,8 @@ export default async function Home() {
       <div className="orb -right-24 -top-24 h-80 w-80 bg-[#FE8C2B]/30" /><div className="orb -bottom-28 left-10 h-72 w-72 bg-[#DF4466]/25 [animation-delay:-4s]" />
       <Swoosh className="pointer-events-none absolute -right-10 top-8 hidden w-[62%] opacity-50 md:block" />
       <div className="relative">
-        <p className="chip mb-5 [animation:fadeUp_.6s_var(--ease)_both]">Pune · cars, bikes and vans</p>
-        <h1 className="max-w-3xl font-display text-4xl font-extrabold leading-[1.05] [animation:fadeUp_.7s_var(--ease)_.08s_both] md:text-6xl">Rent a ride from <span className="gradient-text">local owners</span> in Pune.</h1>
+        <p className="chip mb-5 [animation:fadeUp_.6s_var(--ease)_both]">Cars, bikes and vans</p>
+        <h1 className="max-w-3xl font-display text-4xl font-extrabold leading-[1.05] [animation:fadeUp_.7s_var(--ease)_.08s_both] md:text-6xl">Rent a ride from <span className="gradient-text">local owners</span> near you.</h1>
         <p className="mt-4 max-w-xl text-lg text-muted [animation:fadeUp_.7s_var(--ease)_.16s_both]">Choose your dates, send a request, and pay the owner directly. We charge no booking fee.</p>
         <form action="/vehicles" className="panel-raised mt-9 grid gap-3 [animation:fadeUp_.8s_var(--ease)_.26s_both] md:grid-cols-[1.1fr_1fr_1fr_1.1fr_auto] md:items-end">
           <label><span className="label">What do you need?</span><select name="category" className="input"><option value="">Any vehicle</option>{cats?.map((c: any) => <option key={c.id} value={c.slug}>{c.name}</option>)}</select></label>

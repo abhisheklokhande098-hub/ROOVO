@@ -7,7 +7,7 @@ import { requireUser, requireProvider, requireAdmin } from '@/lib/auth';
 import { computePricing } from '@/lib/pricing';
 import { revalidatePath } from 'next/cache';
 import { allow } from '@/lib/rateLimit';
-import { notify } from '@/lib/notify';
+import { notify, notifyAdmins } from '@/lib/notify';
 import { syncPlanRank } from '@/lib/plan';
 import { TERMS_VERSION } from '@/lib/terms';
 import { createPlanRequest } from '@/lib/manualPayments';
@@ -75,6 +75,7 @@ export async function registerProvider(fd: FormData) {
   const { data: newProv } = await sb.from('provider_profiles').insert({ ...p.data, user_id: user.id, status: 'submitted', provider_terms_accepted_at: new Date().toISOString(), provider_terms_version: TERMS_VERSION }).select('id, business_name').single();
   await supabaseAdmin().from('profiles').update({ role: 'provider' }).eq('id', user.id);
   revalidatePath('/provider');
+  if (newProv) await notifyAdmins('New provider registered', `${newProv.business_name} is waiting for verification.`, '/admin');
   const planId = String(fd.get('plan_id') ?? '');
   if (newProv && planId && paidPlansOpen()) { // paid plan chosen at registration: open WhatsApp with the request message
     const r = await createPlanRequest({ providerId: newProv.id, planId, businessName: newProv.business_name, email: user.email ?? '' });
@@ -103,6 +104,7 @@ export async function addVehicle(fd: FormData) {
   const { count } = await sb.from('vehicles').select('id', { count: 'exact', head: true }).eq('provider_id', provider.id);
   if ((count ?? 0) >= max) return;
   await sb.from('vehicles').insert({ ...p.data, provider_id: provider.id, status: 'submitted' });
+  await notifyAdmins('New vehicle to review', `${p.data.title} from ${provider.business_name}`, '/admin');
   redirect('/provider');
 }
 export async function respondBooking(fd: FormData) {

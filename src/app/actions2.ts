@@ -6,6 +6,7 @@ import { requireUser, requireProvider, requireAdmin } from '@/lib/auth';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { getPlan, syncPlanRank } from '@/lib/plan';
 import { allow } from '@/lib/rateLimit';
+import { notifyAdmins } from '@/lib/notify';
 import { createPlanRequest } from '@/lib/manualPayments';
 import { paidPlansOpen } from '@/lib/flags';
 
@@ -101,12 +102,17 @@ export async function submitReview(fd: FormData) {
   await sb.from('reviews').insert({ booking_id: p.data.bookingId, customer_id: user.id, vehicle_id: b.vehicle_id, rating: p.data.rating, comment: p.data.comment ?? null });
   revalidatePath('/account/bookings');
 }
-export async function createTicket(fd: FormData) {
+export async function createTicket(_: any, fd: FormData) {
   const { sb, user } = await requireUser();
-  const p = z.object({ subject: z.string().min(3).max(150), message: z.string().min(5).max(2000) }).safeParse(Object.fromEntries(fd));
-  if (!p.success) return;
-  await sb.from('support_tickets').insert({ user_id: user.id, ...p.data });
+  if (!(await allow('ticket', 5, 3600, user.id))) return { error: 'You have sent several messages already. Please wait a little, or chat with us on WhatsApp.' };
+  const raw = { subject: String(fd.get('subject') ?? '').trim(), message: String(fd.get('message') ?? '').trim() };
+  const p = z.object({ subject: z.string().min(3).max(150), message: z.string().min(5).max(2000) }).safeParse(raw);
+  if (!p.success) return { error: 'Please add a short subject (3+ characters) and a message (5+ characters).', values: raw };
+  const { error } = await sb.from('support_tickets').insert({ user_id: user.id, ...p.data });
+  if (error) return { error: 'Sorry, we could not send your message. Please try again, or chat with us on WhatsApp.', values: raw };
+  await notifyAdmins('New support message', p.data.subject, '/admin/support');
   revalidatePath('/help');
+  return { ok: 'Thanks! We have your message. Our reply will appear below and you will get a notification.' };
 }
 export async function adminReplyTicket(fd: FormData) {
   const { user } = await requireAdmin(); const db = supabaseAdmin(); const id = String(fd.get('id'));
