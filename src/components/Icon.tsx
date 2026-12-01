@@ -14,6 +14,7 @@ const P: Record<string, string> = {
   upload: 'M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3',
   file: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5',
   x: 'M18 6L6 18M6 6l12 12',
+  chat: 'M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20l1.1-4.6A8.4 8.4 0 1 1 21 11.5z',
   key: 'M15 7a4 4 0 1 1-3.5 6L3 21v-3l2-1v-2l2-1 4.5-4.5A4 4 0 0 1 15 7z',
 };
 export default function Icon({ name, size = 22, className }: { name: string; size?: number; className?: string }) {

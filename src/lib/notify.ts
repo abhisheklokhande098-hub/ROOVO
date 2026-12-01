@@ -17,3 +17,9 @@ export async function notify(userId: string, title: string, body = '', link?: st
     });
   } catch { /* email problems must never break a booking */ }
 }
+
+/** Tell every admin (in-app, plus email when email is configured). */
+export async function notifyAdmins(title: string, body = '', link = '/admin') {
+  const { data } = await supabaseAdmin().from('profiles').select('id').eq('role', 'admin');
+  for (const a of data ?? []) await notify(a.id, title, body, link);
+}
