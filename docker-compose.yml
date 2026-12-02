@@ -7,4 +7,12 @@ services:
     env_file:
       - .env.local
     ports:
-      - "3000:3000"
+      - target: 3000
+        published: "0"
+        protocol: tcp
+    networks:
+      - roovo-network
+
+networks:
+  roovo-network:
+    driver: bridge
