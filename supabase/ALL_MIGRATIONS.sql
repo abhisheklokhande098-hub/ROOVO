@@ -228,7 +228,7 @@ create table audit_logs (
 
 create table platform_settings (key text primary key, value jsonb not null);
 insert into platform_settings values
- ('trial_days','30'),('legal_responsibility','{"note":"Configure operator vs platform responsibilities with legal counsel"}');
+ ('legal_responsibility','{"note":"Configure operator vs platform responsibilities with legal counsel"}');
 
 
 -- ======================= 0002_rls.sql =======================
@@ -513,4 +513,7 @@ create trigger trg_guard_review_insert before insert on reviews for each row exe
 -- uploads: size and file-type limits enforced by storage itself
 update storage.buckets set file_size_limit = 5242880, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'] where id = 'vehicle-images';
 update storage.buckets set file_size_limit = 5242880, allowed_mime_types = array['application/pdf', 'image/jpeg', 'image/png'] where id in ('provider-docs', 'vehicle-docs');
+
+-- 0008_remove_trial_setting.sql
+delete from platform_settings where key = 'trial_days';
 
