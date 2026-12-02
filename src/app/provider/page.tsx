@@ -38,7 +38,12 @@ const Stat = ({
   </div>
 );
 
-export default async function Provider() {
+export default async function Provider({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string; registered?: string }>;
+}) {
+  const params = await searchParams;
   const { sb, provider } = await requireProvider();
   if (!provider) {
     const { data: plans } = await sb
@@ -51,6 +56,16 @@ export default async function Provider() {
         action={registerProvider}
         className="card mx-auto max-w-lg space-y-3"
       >
+        {params.error && (
+          <p
+            role="alert"
+            className="rounded-xl bg-red-500/10 p-3 text-sm text-red-200"
+          >
+            {params.error === "details"
+              ? "Check the business details and accept the provider terms before submitting."
+              : "We could not save your business registration. The Supabase database may be missing required migrations. Please contact support and try again later."}
+          </p>
+        )}
         <h1 className="font-display text-2xl font-extrabold">
           Register your rental business
         </h1>
@@ -228,6 +243,11 @@ export default async function Provider() {
 
   return (
     <div className="space-y-7">
+      {params.registered === "1" && (
+        <p className="rounded-xl bg-green-500/10 p-3 text-sm text-green-200">
+          Your business registration was submitted for review.
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-3xl font-extrabold">

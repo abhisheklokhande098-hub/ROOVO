@@ -41,8 +41,13 @@ const Stat = ({ k, v }: { k: string; v: string | number }) => (
   </div>
 );
 
-export default async function Admin() {
+export default async function Admin({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string; notice?: string }>;
+}) {
   await requireAdmin();
+  const params = await searchParams;
   const db = supabaseAdmin();
 
   const [provs, vehs, plans, bks, logs, tickets, profs, authUsers, planReqs] =
@@ -117,6 +122,7 @@ export default async function Admin() {
   const pendingVehicles = (vehs.data ?? []).filter((v: any) =>
     ["submitted", "under_review"].includes(v.status),
   ).length;
+  const dataLoadFailed = Boolean(provs.error || vehs.error || plans.error);
   const openTickets = (tickets.data ?? []).filter((t: any) =>
     ["open", "in_progress"].includes(t.status),
   ).length;
@@ -132,6 +138,37 @@ export default async function Admin() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Admin dashboard</h1>
+      {params.notice === "price-updated" && (
+        <p className="rounded-xl bg-green-500/10 p-3 text-sm text-green-200">
+          Membership price saved.
+        </p>
+      )}
+      {params.error && (
+        <p
+          role="alert"
+          className="rounded-xl bg-red-500/10 p-3 text-sm text-red-200"
+        >
+          {params.error === "price-input"
+            ? "Enter a valid membership price."
+            : params.error === "price-save"
+              ? "Could not save the price. Check that plans are present in Supabase and try again."
+              : params.error === "provider-update"
+                ? "Could not update the business review. Check the Supabase schema and try again."
+                : params.error === "vehicle-update"
+                  ? "Could not update the vehicle review. Check the Supabase schema and try again."
+                  : "The requested admin action could not be completed."}
+        </p>
+      )}
+      {dataLoadFailed && (
+        <p
+          role="alert"
+          className="rounded-xl bg-red-500/10 p-3 text-sm text-red-200"
+        >
+          Some admin data could not be loaded from Supabase. Confirm this app is
+          using the intended Supabase project and that its migrations have been
+          applied.
+        </p>
+      )}
       <div className="flex flex-wrap gap-4 text-sm">
         <a href="/admin/support" className="text-brand-600 underline">
           Support tickets{openTickets ? ` (${openTickets})` : ""}
@@ -200,7 +237,7 @@ export default async function Admin() {
             </div>
           </div>
         ))}
-        {!provs.data?.length && (
+        {!provs.error && !provs.data?.length && (
           <p className="text-sm text-subtle">No providers yet.</p>
         )}
         <p className="text-xs text-subtle">
@@ -274,6 +311,12 @@ export default async function Admin() {
             <button className="btn-ghost">Save</button>
           </form>
         ))}
+        {!plans.error && !plans.data?.length && (
+          <p className="text-sm text-red-200">
+            No membership plans are configured in this Supabase project. Apply
+            the database setup migrations before changing prices.
+          </p>
+        )}
       </section>
 
       <section className="card">

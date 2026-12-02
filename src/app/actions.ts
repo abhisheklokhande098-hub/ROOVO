@@ -185,8 +185,9 @@ export async function registerProvider(fd: FormData) {
       gstin: z.string().optional(),
     })
     .safeParse(Object.fromEntries(fd));
-  if (!p.success || fd.get("provider_terms") !== "on") return;
-  const { data: newProv } = await sb
+  if (!p.success || fd.get("provider_terms") !== "on")
+    redirect("/provider?error=details");
+  const { data: newProv, error: insertError } = await sb
     .from("provider_profiles")
     .insert({
       ...p.data,
@@ -197,17 +198,22 @@ export async function registerProvider(fd: FormData) {
     })
     .select("id, business_name")
     .single();
-  await supabaseAdmin()
+  if (insertError || !newProv) {
+    console.error("Provider registration failed:", insertError?.message);
+    redirect("/provider?error=save");
+  }
+  const { error: roleError } = await supabaseAdmin()
     .from("profiles")
     .update({ role: "provider" })
     .eq("id", user.id);
+  if (roleError)
+    console.error("Provider profile role update failed:", roleError.message);
   revalidatePath("/provider");
-  if (newProv)
-    await notifyAdmins(
-      "New provider registered",
-      `${newProv.business_name} is waiting for verification.`,
-      "/admin",
-    );
+  await notifyAdmins(
+    "New provider registered",
+    `${newProv.business_name} is waiting for verification.`,
+    "/admin",
+  );
   const planId = String(fd.get("plan_id") ?? "");
   if (newProv && planId && paidPlansOpen()) {
     // paid plan chosen at registration: open WhatsApp with the request message
@@ -219,6 +225,7 @@ export async function registerProvider(fd: FormData) {
     });
     if (r?.url) redirect(r.url);
   }
+  redirect("/provider?registered=1");
 }
 export async function uploadProviderDoc(fd: FormData) {
   const { sb, user, provider } = await requireProvider();
@@ -237,13 +244,11 @@ export async function uploadProviderDoc(fd: FormData) {
     .from("provider-docs")
     .upload(path, file, { contentType: file.type });
   if (!error)
-    await sb
-      .from("provider_documents")
-      .insert({
-        provider_id: provider.id,
-        doc_type: docType,
-        storage_path: path,
-      });
+    await sb.from("provider_documents").insert({
+      provider_id: provider.id,
+      doc_type: docType,
+      storage_path: path,
+    });
   revalidatePath("/provider");
 }
 export async function addVehicle(fd: FormData) {
@@ -321,14 +326,12 @@ export async function respondBooking(fd: FormData) {
     revalidatePath("/provider");
     return;
   }
-  await db
-    .from("booking_status_history")
-    .insert({
-      booking_id: id,
-      from_status: "requested",
-      to_status: to,
-      changed_by: provider.user_id,
-    });
+  await db.from("booking_status_history").insert({
+    booking_id: id,
+    from_status: "requested",
+    to_status: to,
+    changed_by: provider.user_id,
+  });
   await notify(
     b.customer_id,
     accept ? "Booking confirmed" : "Booking rejected",
@@ -360,14 +363,12 @@ export async function setBookingProgress(fd: FormData) {
   )
     return;
   await db.from("bookings").update({ status: to }).eq("id", id);
-  await db
-    .from("booking_status_history")
-    .insert({
-      booking_id: id,
-      from_status: b.status,
-      to_status: to,
-      changed_by: provider.user_id,
-    });
+  await db.from("booking_status_history").insert({
+    booking_id: id,
+    from_status: b.status,
+    to_status: to,
+    changed_by: provider.user_id,
+  });
   revalidatePath("/provider");
 }
 
@@ -375,10 +376,11 @@ export async function setBookingProgress(fd: FormData) {
 export async function adminReviewProvider(fd: FormData) {
   const { user } = await requireAdmin();
   const id = String(fd.get("id"));
-  const decision = String(fd.get("decision")) as
-    "verified" | "rejected" | "suspended";
+  const decision = String(fd.get("decision"));
+  if (!["verified", "rejected", "suspended"].includes(decision))
+    redirect("/admin?error=provider-update");
   const db = supabaseAdmin();
-  const { data: prov } = await db
+  const { data: prov, error } = await db
     .from("provider_profiles")
     .update({
       status: decision,
@@ -387,6 +389,10 @@ export async function adminReviewProvider(fd: FormData) {
     .eq("id", id)
     .select()
     .single();
+  if (error || !prov) {
+    console.error("Provider review failed:", error?.message);
+    redirect("/admin?error=provider-update");
+  }
   if (prov)
     await notify(
       prov.user_id,
@@ -401,28 +407,31 @@ export async function adminReviewProvider(fd: FormData) {
       "/provider",
     );
   await syncPlanRank(id);
-  await db
-    .from("audit_logs")
-    .insert({
-      actor_id: user.id,
-      action: `provider_${decision}`,
-      entity: "provider_profiles",
-      entity_id: id,
-    });
+  await db.from("audit_logs").insert({
+    actor_id: user.id,
+    action: `provider_${decision}`,
+    entity: "provider_profiles",
+    entity_id: id,
+  });
   revalidatePath("/admin");
 }
 export async function adminReviewVehicle(fd: FormData) {
   const { user } = await requireAdmin();
   const id = String(fd.get("id"));
   const decision = String(fd.get("decision"));
-  if (!["verified", "rejected", "suspended"].includes(decision)) return;
+  if (!["verified", "rejected", "suspended"].includes(decision))
+    redirect("/admin?error=vehicle-update");
   const db = supabaseAdmin();
-  const { data: veh } = await db
+  const { data: veh, error } = await db
     .from("vehicles")
     .update({ status: decision })
     .eq("id", id)
     .select("title, provider_profiles(user_id)")
     .single();
+  if (error || !veh) {
+    console.error("Vehicle review failed:", error?.message);
+    redirect("/admin?error=vehicle-update");
+  }
   const owner = (veh as any)?.provider_profiles?.user_id;
   if (owner)
     await notify(
@@ -435,33 +444,38 @@ export async function adminReviewVehicle(fd: FormData) {
       String((veh as any).title),
       "/provider",
     );
-  await db
-    .from("audit_logs")
-    .insert({
-      actor_id: user.id,
-      action: `vehicle_${decision}`,
-      entity: "vehicles",
-      entity_id: id,
-    });
+  await db.from("audit_logs").insert({
+    actor_id: user.id,
+    action: `vehicle_${decision}`,
+    entity: "vehicles",
+    entity_id: id,
+  });
   revalidatePath("/admin");
 }
 export async function adminSetPlanPrice(fd: FormData) {
   const { user } = await requireAdmin();
   const price = Number(fd.get("price"));
-  if (!(price >= 0)) return;
+  const id = String(fd.get("id") ?? "");
+  if (!Number.isFinite(price) || price < 0 || price > 100000000 || !id)
+    redirect("/admin?error=price-input");
   const db = supabaseAdmin();
-  await db
+  const { data: plan, error } = await db
     .from("membership_plans")
     .update({ price_inr_monthly: price })
-    .eq("id", String(fd.get("id")));
-  await db
-    .from("audit_logs")
-    .insert({
-      actor_id: user.id,
-      action: "plan_price_changed",
-      entity: "membership_plans",
-      entity_id: String(fd.get("id")),
-      details: { price },
-    });
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (error || !plan) {
+    console.error("Membership price update failed:", error?.message);
+    redirect("/admin?error=price-save");
+  }
+  await db.from("audit_logs").insert({
+    actor_id: user.id,
+    action: "plan_price_changed",
+    entity: "membership_plans",
+    entity_id: id,
+    details: { price },
+  });
   revalidatePath("/admin");
+  redirect("/admin?notice=price-updated");
 }

@@ -12,7 +12,7 @@ create an empty PRIVATE repo on github.com, then `git remote add origin https://
 
 ## 3. Production database
 
-Create a separate Supabase project for production (Mumbai region). SQL Editor: run `supabase/ALL_MIGRATIONS.sql` once. Authentication → URL Configuration: Site URL = your live address; Redirect URLs: add the live address followed by /** . Turn email confirmation ON. For real users use the Pro plan (the Free plan pauses a project after a week of low activity).
+Create a separate Supabase project for production (Mumbai region). SQL Editor: run `supabase/ALL_MIGRATIONS.sql` once on the empty project. For an existing project, run only migrations it is missing; never rerun the combined file. If provider registration tables are missing or not visible, apply `supabase/migrations/0009_repair_provider_registration.sql` after the base schema is present. Authentication → URL Configuration: Site URL = your live address; Redirect URLs: add the live address followed by /** . Turn email confirmation ON. For real users use the Pro plan (the Free plan pauses a project after a week of low activity).
 
 ## 4. Deploy on Vercel
 
