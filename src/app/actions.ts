@@ -12,6 +12,23 @@ import { syncPlanRank } from '@/lib/plan';
 import { TERMS_VERSION } from '@/lib/terms';
 import { createPlanRequest } from '@/lib/manualPayments';
 import { paidPlansOpen } from '@/lib/flags';
+import { cookies } from 'next/headers';
+
+export async function verifyRegistrationAge(_: any, fd: FormData) {
+  const dob = String(fd.get('dob') ?? '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) return { error: 'Enter your date of birth to continue.' };
+  const [year, month, day] = dob.split('-').map(Number);
+  const birth = new Date(Date.UTC(year, month - 1, day));
+  const today = new Date();
+  if (birth.getUTCFullYear() !== year || birth.getUTCMonth() !== month - 1 || birth.getUTCDate() !== day || birth > today)
+    return { error: 'Enter a valid date of birth.' };
+  let age = today.getUTCFullYear() - year;
+  if (today.getUTCMonth() < month - 1 || (today.getUTCMonth() === month - 1 && today.getUTCDate() < day)) age--;
+  if (age < 13) return { error: 'You must be at least 13 years old to create an account.' };
+  const jar = await cookies();
+  jar.set('roovo_age_dob', dob, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 15 * 60 });
+  redirect(fd.get('as') === 'provider' ? '/register?as=provider&step=details' : '/register?step=details');
+}
 
 export async function signOut() { const sb = await supabaseServer(); await sb.auth.signOut(); redirect('/'); }
 
@@ -19,21 +36,49 @@ export async function login(_: any, fd: FormData) {
   if (!(await allow('login', 20, 600))) return { error: 'Too many attempts. Please wait a few minutes and try again.' };
   const sb = await supabaseServer();
   const { data: auth, error } = await sb.auth.signInWithPassword({ email: String(fd.get('email')), password: String(fd.get('password')) });
-  if (error) return { error: /confirm/i.test(error.message) ? 'Please confirm your email first. Check your inbox and spam folder, or contact us on WhatsApp.' : 'Incorrect email or password.' };
+  if (error) {
+    // Check if it's an email confirmation required error
+    if (/confirm/i.test(error.message)) {
+      return { error: 'Please confirm your email first. Check your inbox and spam folder, or contact us on WhatsApp.' };
+    }
+    return { error: 'Incorrect email or password.' };
+  }
+  // Check if email is confirmed
+  if (!auth.user.email_confirmed_at) {
+    return { error: 'Please confirm your email first. Check your inbox and spam folder, or contact us on WhatsApp.' };
+  }
   const role = await effectiveRole(sb, auth.user.id, auth.user.email ?? '');
   const nx = String(fd.get('next') || ''); const safe = nx.startsWith('/') && !nx.startsWith('//') ? nx : '';
   if (role === 'admin') redirect(safe.startsWith('/admin') ? safe : '/admin');
   if (role === 'provider') redirect(['/provider', '/notifications', '/help'].some((p) => safe.startsWith(p)) ? safe : '/provider');
-  redirect(safe || '/');
+  redirect(safe || '/account');
 }
 export async function register(_: any, fd: FormData) {
   if (!(await allow('register', 5, 3600))) return { error: 'Too many sign-ups from this network. Try again later.' };
-  const p = z.object({ email: z.string().email(), password: z.string().min(8), name: z.string().min(2) }).safeParse(Object.fromEntries(fd));
-  if (!p.success) return { error: 'Enter a valid name, email and a password of 8+ characters.' };
+  const p = z.object({ email: z.string().trim().email(), password: z.string().min(8), name: z.string().trim().min(2).max(120), date_of_birth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: 'Enter a valid name, email, password of 8+ characters, and date of birth.' };
+  const jar = await cookies();
+  if (jar.get('roovo_age_dob')?.value !== p.data.date_of_birth) return { error: 'Please verify your age before creating an account.' };
+  const [year, month, day] = p.data.date_of_birth.split('-').map(Number);
+  const birth = new Date(Date.UTC(year, month - 1, day));
+  const now = new Date();
+  if (birth.getUTCFullYear() !== year || birth.getUTCMonth() !== month - 1 || birth.getUTCDate() !== day || birth > now) {
+    return { error: 'Enter a valid date of birth.' };
+  }
+  let age = now.getUTCFullYear() - year;
+  if (now.getUTCMonth() < month - 1 || (now.getUTCMonth() === month - 1 && now.getUTCDate() < day)) age--;
+  if (age < 13) return { error: 'You must be at least 13 years old to create an account.' };
   if (fd.get('terms') !== 'on') return { error: 'Please accept the Terms of Service and Privacy Policy to continue.' };
   const sb = await supabaseServer();
   const { error } = await sb.auth.signUp({ email: p.data.email, password: p.data.password, options: { emailRedirectTo: `${(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '')}/login?confirmed=1`, data: { full_name: p.data.name, terms_accepted_at: new Date().toISOString(), terms_version: TERMS_VERSION } } });
-  if (error) return { error: error.message };
+  if (error) {
+    if (/invalid api key/i.test(error.message)) {
+      console.error('Supabase rejected the signup API key. Check NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY for this runtime.');
+      return { error: 'Sign-up is temporarily unavailable because Supabase rejected the site API key. Update NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY with values from the same Supabase project, then restart or redeploy the site.' };
+    }
+    return { error: error.message };
+  }
+  jar.delete('roovo_age_dob');
   const rn = String(fd.get('next') || '');
   redirect('/login?registered=1' + (rn.startsWith('/provider') ? `&next=${encodeURIComponent(rn)}` : ''));
 }

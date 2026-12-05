@@ -30,6 +30,22 @@ export default async function Provider() {
   const month = new Date().toISOString().slice(0, 7);
   const monthValue = booked.filter((b) => String(b.start_at).slice(0, 7) === month).reduce((a, b) => a + Number(b.rental_amount), 0);
   const totalValue = booked.reduce((a, b) => a + Number(b.rental_amount), 0);
+  const demand = all.filter((b) => !['rejected', 'cancelled', 'expired'].includes(b.status));
+  const vehiclePerformance: Record<string, { title: string; count: number; value: number }> = {};
+  const pickupBuckets = Array.from({ length: 6 }, (_, i) => ({ start: i * 4, count: 0 }));
+  for (const b of demand) {
+    const hour = Number(new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' }).format(new Date(b.start_at)));
+    pickupBuckets[Math.min(5, Math.floor(hour / 4))].count++;
+  }
+  for (const b of booked) {
+    const id = String(b.vehicle_id);
+    vehiclePerformance[id] ??= { title: b.vehicles?.title ?? 'Vehicle', count: 0, value: 0 };
+    vehiclePerformance[id].count++;
+    vehiclePerformance[id].value += Number(b.rental_amount);
+  }
+  const topVehicles = Object.values(vehiclePerformance).sort((a, b) => b.value - a.value).slice(0, 5);
+  const maxVehicleValue = Math.max(1, ...topVehicles.map((v) => v.value));
+  const maxPickupDemand = Math.max(1, ...pickupBuckets.map((b) => b.count));
   const cover = (v: any) => { const p = [...(v.vehicle_images ?? [])].sort((a: any, b: any) => a.sort_order - b.sort_order)[0]?.storage_path; return p ? sb.storage.from('vehicle-images').getPublicUrl(p).data.publicUrl : null; };
   const canAdd = verified && (vehicles?.length ?? 0) < maxVehicles;
 
@@ -53,6 +69,15 @@ export default async function Provider() {
       {features.analytics ? (<><Stat k="Confirmed bookings" v={booked.length} /><Stat k="Booked this month" v={inr(monthValue)} /><Stat k="Total booked value" v={inr(totalValue)} /></>)
         : <div className="col-span-1 rounded-2xl border border-line bg-surface p-4 text-sm md:col-span-3">Unlock earnings analytics with the Professional plan. <Link href="/provider/membership" className="font-bold text-brand-700 underline">View plans</Link></div>}</div>
       {features.analytics && <Link href="/provider/analytics" className="inline-block text-sm font-bold text-brand-700 underline">See full analytics</Link>}</section>
+
+    {verified && <section className="grid gap-4 md:grid-cols-2">
+      <div className="card space-y-3"><div><h2 className="font-display text-lg font-bold">Top performing vehicles</h2><p className="text-xs text-subtle">Ranked by confirmed booking value; payments are arranged directly with customers.</p></div>
+        {topVehicles.length ? topVehicles.map((v, i) => <div key={`${v.title}-${i}`} className="space-y-1"><div className="flex justify-between gap-3 text-sm"><span className="truncate">{v.title} <span className="text-subtle">· {v.count} bookings</span></span><b>{inr(v.value)}</b></div><div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-grad" style={{ width: `${(v.value / maxVehicleValue) * 100}%` }} /></div></div>) : <p className="text-sm text-subtle">Vehicle performance appears here after a booking is confirmed.</p>}
+      </div>
+      <div className="card space-y-3"><div><h2 className="font-display text-lg font-bold">Peak pickup hours</h2><p className="text-xs text-subtle">Request pickup times in India Standard Time.</p></div>
+        <div className="grid grid-cols-3 gap-2">{pickupBuckets.map((b) => <div key={b.start} className="rounded-xl bg-white/5 p-2 text-center"><div className="mx-auto mb-2 flex h-20 items-end justify-center"><div className="w-6 rounded-t bg-grad" style={{ height: `${Math.max(5, (b.count / maxPickupDemand) * 100)}%` }} /></div><b className="text-xs">{String(b.start).padStart(2, '0')}:00–{String((b.start + 4) % 24).padStart(2, '0')}:00</b><p className="text-xs text-subtle">{b.count} requests</p></div>)}</div>
+      </div>
+    </section>}
 
     <section className="space-y-3"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-2xl font-extrabold">My vehicles <span className="text-base font-semibold text-subtle">{vehicles?.length ?? 0} of {maxVehicles}</span></h2>
       {canAdd ? <Link href="/provider/vehicles/new" className="btn">Add a vehicle</Link> : verified ? <Link href="/provider/membership" className="text-sm font-bold text-brand-700 underline">Listing limit reached. Upgrade your plan</Link> : null}</div>

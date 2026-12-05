@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       ? [{ href: '/provider', label: 'Dashboard', icon: 'grid', exact: true }, { href: '/provider/analytics', label: 'Analytics', icon: 'chart' }, { href: '/provider/membership', label: 'Plan', icon: 'card' }, alerts, help]
       : role === 'admin'
         ? [{ href: '/admin', label: 'Admin', icon: 'shield', exact: true }, { href: '/vehicles', label: 'Browse', icon: 'search' }, alerts, help]
-        : [{ href: '/', label: 'Home', icon: 'home', exact: true }, { href: '/vehicles', label: 'Browse', icon: 'search' }, { href: '/account/bookings', label: 'Bookings', icon: 'calendar' }, alerts, help];
+        : [{ href: '/account', label: 'Dashboard', icon: 'grid', exact: true }, { href: '/vehicles', label: 'Browse', icon: 'search' }, { href: '/account/bookings', label: 'Bookings', icon: 'calendar' }, alerts, help];
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}><body>
       <Suspense fallback={null}><RouteProgress /></Suspense>
@@ -50,7 +50,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <RegisterSW />
       <footer className="border-t border-white/10 bg-canvas/60 pb-28 pt-10 text-xs text-subtle md:pb-10">
         <div className="mx-auto max-w-6xl space-y-2 px-4">
-          <p className="flex flex-wrap gap-x-5 gap-y-1 font-semibold"><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/refund-policy">Refund policy</Link><Link href="/about">About</Link><Link href="/pricing">Pricing</Link><Link href="/contact">Contact</Link><Link href="/help">Help</Link></p>
+          <p className="flex flex-wrap gap-x-5 gap-y-1 font-semibold"><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/refund-policy">Refund policy</Link><Link href="/about">About</Link><Link href="/pricing">Pricing</Link><Link href="/contact">Contact</Link><Link href="/help">Help</Link><Link href="/dmca">DMCA</Link></p>
           <p className="max-w-3xl">ROOVO is a marketplace. Vehicles are supplied and operated by independent rental businesses. “Verified” means our team has reviewed the documents submitted; it is not a government approval.</p>
         </div>
       </footer>

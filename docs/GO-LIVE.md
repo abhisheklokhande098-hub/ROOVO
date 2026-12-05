@@ -9,5 +9,6 @@ GitHub, Supabase (Pro), Netlify (free commercial-use plan, or Vercel Pro), Resen
 5. GitHub Actions secrets SITE_URL and CRON_SECRET (daily job). UptimeRobot on /api/health.
 6. Create the production admin: ADMIN_EMAIL=... ADMIN_PASSWORD=... node --env-file=.env.production.local scripts/create-admin.mjs
 7. Test the full flow on the live site. Then set LEGAL_REVIEWED=true when the lawyer has approved the pages, and PAID_PLANS_OPEN=true when you can legally and practically take plan payments.
+8. DMCA: Register agent with US Copyright Office ($6 fee), create /dmca page, add footer link.
 ## Every day (admin)
 Verify new providers and vehicles, answer support tickets, confirm plan payments in Admin > Plan payments only after seeing the money in the bank.

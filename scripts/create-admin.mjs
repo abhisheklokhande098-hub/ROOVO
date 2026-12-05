@@ -2,9 +2,10 @@
 //   PowerShell:  $env:ADMIN_EMAIL="abhisheklokhande098@gmail.com"; $env:ADMIN_PASSWORD="your-12-character-or-longer-password"; node --env-file=.env.local scripts/create-admin.mjs
 import { createClient } from '@supabase/supabase-js';
 
-const { NEXT_PUBLIC_SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: key, ADMIN_EMAIL: email, ADMIN_PASSWORD: password } = process.env;
+const { NEXT_PUBLIC_SUPABASE_URL: url, SUPABASE_SECRET_KEY, SUPABASE_SERVICE_ROLE_KEY, ADMIN_EMAIL: email, ADMIN_PASSWORD: password } = process.env;
+const key = [SUPABASE_SECRET_KEY, SUPABASE_SERVICE_ROLE_KEY].find((value) => value && !/your_value_here|placeholder/i.test(value));
 const allowedAdminEmail = 'abhisheklokhande098@gmail.com';
-if (!url || !key) { console.error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local'); process.exit(1); }
+if (!url || !key) { console.error('Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY in .env.local'); process.exit(1); }
 if (!email || !password) { console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD first (see the comment at the top of this file).'); process.exit(1); }
 if (email.trim().toLowerCase() !== allowedAdminEmail) { console.error(`This script only provisions ${allowedAdminEmail}.`); process.exit(1); }
 if (password.length < 12) { console.error('Use a password of at least 12 characters.'); process.exit(1); }

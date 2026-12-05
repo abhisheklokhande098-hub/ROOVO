@@ -31,8 +31,12 @@ fs.writeFileSync(target, lines.join('\n') + '\n');
 
 const get = (k) => { const i = idx(k); return i === -1 ? '' : valueOf(lines[i]); };
 console.log(`\n.env.local checked.${added.length ? '\n  Added:   ' + added.join(', ') : ''}${updated.length ? '\n  Updated: ' + updated.join(', ') : ''}`);
-const needed = ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'WHATSAPP_NUMBER'];
-const missing = needed.filter((k) => !get(k));
+const configured = (v) => v && !/your_value_here|placeholder/i.test(v);
+const missing = [];
+if (!configured(get('NEXT_PUBLIC_SUPABASE_URL'))) missing.push('NEXT_PUBLIC_SUPABASE_URL');
+if (!configured(get('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY')) && !configured(get('NEXT_PUBLIC_SUPABASE_ANON_KEY'))) missing.push('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
+if (!configured(get('SUPABASE_SECRET_KEY')) && !configured(get('SUPABASE_SERVICE_ROLE_KEY'))) missing.push('SUPABASE_SECRET_KEY');
+if (!configured(get('WHATSAPP_NUMBER'))) missing.push('WHATSAPP_NUMBER');
 if (missing.length) console.log('\n  STILL EMPTY (fill these in .env.local):\n   - ' + missing.join('\n   - '));
 const wa = get('WHATSAPP_NUMBER').replace(/\D/g, '');
 if (wa && wa.length === 10) console.log('\n  Note: WHATSAPP_NUMBER has 10 digits, so the site will assume India (+91). Best to write it as 91' + wa);
