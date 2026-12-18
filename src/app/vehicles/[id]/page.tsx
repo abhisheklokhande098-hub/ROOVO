@@ -3,6 +3,18 @@ import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import Icon from '@/components/Icon';
 import BookingForm from './BookingForm';
+import type { Metadata } from 'next';
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const sb = await supabaseServer();
+  const { data: vehicle } = await sb.from('vehicles').select('id,title,description,vehicle_categories(name)').eq('id', id).eq('status', 'verified').maybeSingle();
+  if (!vehicle) return { title: 'Vehicle not found', robots: { index: false, follow: false } };
+  const category = Array.isArray(vehicle.vehicle_categories) ? vehicle.vehicle_categories[0]?.name : (vehicle.vehicle_categories as { name?: string } | null)?.name;
+  const description = vehicle.description?.trim().slice(0, 155) || `${vehicle.title}${category ? ` ${category.toLowerCase()}` : ' vehicle'} for rent through a local rental business on ROOVO.`;
+  return { title: `${vehicle.title} for rent`, description, alternates: { canonical: `/vehicles/${encodeURIComponent(vehicle.id)}` }, openGraph: { title: `${vehicle.title} for rent`, description, type: 'website' } };
+}
+
 export default async function VehiclePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { id } = await params; const sp = await searchParams; const sb = await supabaseServer();
   const { data: v } = await sb.from('vehicles').select('*, vehicle_categories(name), provider_profiles(business_name,address,status), vehicle_images(storage_path,sort_order)').eq('id', id).eq('status', 'verified').maybeSingle();

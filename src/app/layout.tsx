@@ -13,11 +13,16 @@ import { TopNav, BottomNav, type NavItem } from '@/components/NavLinks';
 const display = Sora({ subsets: ['latin'], variable: '--font-display', display: 'swap' });
 const body = Figtree({ subsets: ['latin'], variable: '--font-body', display: 'swap' });
 export const viewport = { themeColor: '#030409' };
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL && /^https:\/\//i.test(process.env.NEXT_PUBLIC_SITE_URL)
+  ? process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')
+  : 'https://www.roovo.co.in';
 export const metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
-  title: 'ROOVO: rent cars, bikes & vans from local owners',
-  description: 'Book cars, bikes, scooters and vans from local rental businesses. Send a request, pay the owner directly, no booking fee.',
-  openGraph: { title: 'ROOVO: rent cars, bikes & vans from local owners', description: 'Book vehicles from local rental businesses. No booking fee.', siteName: 'ROOVO', locale: 'en_IN', type: 'website' },
+  metadataBase: new URL(siteUrl),
+  title: { default: 'ROOVO – Find Cars, Bikes & Vehicles for Rent in India', template: '%s | ROOVO' },
+  description: 'Find cars, bikes and other vehicles for rent through ROOVO. Discover rental options and connect with local vehicle rental businesses across India.',
+  alternates: { canonical: '/' },
+  openGraph: { title: 'ROOVO – Find Cars, Bikes & Vehicles for Rent in India', description: 'Find cars, bikes and other vehicles for rent through ROOVO. Discover rental options and connect with local vehicle rental businesses across India.', siteName: 'ROOVO', locale: 'en_IN', type: 'website', url: '/' },
+  twitter: { card: 'summary_large_image', title: 'ROOVO – Find Cars, Bikes & Vehicles for Rent in India', description: 'Find cars, bikes and other vehicles for rent through ROOVO.' },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -33,7 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       ? [{ href: '/provider', label: 'Dashboard', icon: 'grid', exact: true }, { href: '/provider/analytics', label: 'Analytics', icon: 'chart' }, { href: '/provider/membership', label: 'Plan', icon: 'card' }, alerts, help]
       : role === 'admin'
         ? [{ href: '/admin', label: 'Admin', icon: 'shield', exact: true }, { href: '/vehicles', label: 'Browse', icon: 'search' }, alerts, help]
-        : [{ href: '/account', label: 'Dashboard', icon: 'grid', exact: true }, { href: '/vehicles', label: 'Browse', icon: 'search' }, { href: '/account/bookings', label: 'Bookings', icon: 'calendar' }, alerts, help];
+        : [{ href: '/', label: 'Home', icon: 'home', exact: true }, { href: '/vehicles', label: 'Browse', icon: 'search' }, { href: '/account/bookings', label: 'Bookings', icon: 'calendar' }, alerts, help];
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}><body>
       <Suspense fallback={null}><RouteProgress /></Suspense>
@@ -50,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <RegisterSW />
       <footer className="border-t border-white/10 bg-canvas/60 pb-28 pt-10 text-xs text-subtle md:pb-10">
         <div className="mx-auto max-w-6xl space-y-2 px-4">
-          <p className="flex flex-wrap gap-x-5 gap-y-1 font-semibold"><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/refund-policy">Refund policy</Link><Link href="/about">About</Link><Link href="/pricing">Pricing</Link><Link href="/contact">Contact</Link><Link href="/help">Help</Link><Link href="/dmca">DMCA</Link></p>
+          <p className="flex flex-wrap gap-x-5 gap-y-1 font-semibold"><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/refund-policy">Refund policy</Link><Link href="/about">About</Link><Link href="/pricing">Pricing</Link><Link href="/contact">Contact</Link><Link href="/help">Help</Link></p>
           <p className="max-w-3xl">ROOVO is a marketplace. Vehicles are supplied and operated by independent rental businesses. “Verified” means our team has reviewed the documents submitted; it is not a government approval.</p>
         </div>
       </footer>

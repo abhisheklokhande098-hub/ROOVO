@@ -5,6 +5,9 @@ import Icon from '@/components/Icon';
 import Swoosh from '@/components/Swoosh';
 import { effectiveRole } from '@/lib/auth';
 import Reveal from '@/components/Reveal';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = { alternates: { canonical: '/' }, openGraph: { url: '/' } };
 
 const EMOJI: Record<string, string> = { hatchback: '🚗', sedan: '🚘', suv: '🚙', luxury: '🏎️', electric: '⚡', 'bike-scooter': '🛵', 'tempo-traveller': '🚐', commercial: '🚚', other: '🧰' };
 
@@ -19,7 +22,7 @@ export default async function Home() {
       <Swoosh className="pointer-events-none absolute -right-10 top-8 hidden w-[62%] opacity-50 md:block" />
       <div className="relative">
         <p className="chip mb-5 [animation:fadeUp_.6s_var(--ease)_both]">Cars, bikes and vans</p>
-        <h1 className="max-w-3xl font-display text-4xl font-extrabold leading-[1.05] [animation:fadeUp_.7s_var(--ease)_.08s_both] md:text-6xl">Rent a ride from <span className="gradient-text">local owners</span> near you.</h1>
+        <h1 className="max-w-3xl font-display text-4xl font-extrabold leading-[1.05] [animation:fadeUp_.7s_var(--ease)_.08s_both] md:text-6xl">Find vehicles for rent. Easily. With <span className="gradient-text">ROOVO.</span></h1>
         <p className="mt-4 max-w-xl text-lg text-muted [animation:fadeUp_.7s_var(--ease)_.16s_both]">Choose your dates, send a request, and pay the owner directly. We charge no booking fee.</p>
         <form action="/vehicles" className="panel-raised mt-9 grid gap-3 [animation:fadeUp_.8s_var(--ease)_.26s_both] md:grid-cols-[1.1fr_1fr_1fr_1.1fr_auto] md:items-end">
           <label><span className="label">What do you need?</span><select name="category" className="input"><option value="">Any vehicle</option>{cats?.map((c: any) => <option key={c.id} value={c.slug}>{c.name}</option>)}</select></label>

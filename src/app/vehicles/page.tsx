@@ -1,6 +1,13 @@
 import Link from 'next/link';
 import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Cars, Bikes & Vehicles for Rent in India',
+  description: 'Browse cars, bikes, scooters and other vehicles for rent from local rental businesses on ROOVO.',
+  alternates: { canonical: '/vehicles' },
+};
 
 const EMOJI: Record<string, string> = { hatchback: '🚗', sedan: '🚘', suv: '🚙', luxury: '🏎️', electric: '⚡', 'bike-scooter': '🛵', 'tempo-traveller': '🚐', commercial: '🚚', other: '🧰' };
 
